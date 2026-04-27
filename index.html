@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sorting Algorithm Visualizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #f1f5f9;
+      letter-spacing: 0.5px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Algo buttons */
+    .algo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; justify-content: center; }
+    .algo-btn {
+      padding: 7px 16px; font-size: 13px; font-weight: 500;
+      border: 1px solid #334155; border-radius: 8px;
+      background: #1e2533; color: #94a3b8; cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .algo-btn:hover { background: #273047; color: #e2e8f0; }
+    .algo-btn.active { background: #1d4ed8; color: #eff6ff; border-color: #1d4ed8; }
+
+    /* Canvas */
+    .canvas-wrap {
+      background: #1a2035;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 16px 12px 8px;
+      margin-bottom: 12px;
+    }
+    #barsSvg { display: block; width: 100%; }
+
+    /* Legend */
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; justify-content: center; font-size: 12px; color: #94a3b8; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Step info */
+    .step-info {
+      text-align: center; font-size: 13px; color: #94a3b8;
+      min-height: 20px; margin-bottom: 12px;
+      background: #1a2035; border-radius: 8px; padding: 8px 12px;
+      border: 1px solid #2d3748;
+    }
+
+    /* Controls */
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .ctrl-btn {
+      padding: 8px 18px; font-size: 13px; font-weight: 500;
+      border: 1px solid #334155; border-radius: 8px;
+      background: #1e2533; color: #e2e8f0; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ctrl-btn:hover { background: #273047; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: default; }
+    .ctrl-btn.play { background: #1d4ed8; color: #eff6ff; border-color: #1d4ed8; }
+    .ctrl-btn.play:hover { background: #1e40af; }
+    .ctrl-btn.play:disabled { background: #1d4ed8; opacity: 0.4; }
+
+    /* Sliders */
+    .slider-group { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94a3b8; }
+    .slider-group input[type=range] { width: 90px; accent-color: #1d4ed8; cursor: pointer; }
+
+    /* Progress */
+    .progress-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; color: #64748b; margin-bottom: 16px;
+    }
+    .progress-bar-wrap {
+      flex: 1; background: #1e2533; border-radius: 2px;
+      height: 4px; border: 1px solid #2d3748; overflow: hidden;
+    }
+    .progress-bar { height: 4px; background: #1d4ed8; border-radius: 2px; transition: width 0.15s; }
+
+    /* Complexity cards */
+    .complexity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .cplx-card {
+      background: #1a2035; border: 1px solid #2d3748;
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .cplx-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .cplx-val { font-size: 15px; font-weight: 600; color: #f1f5f9; font-family: 'Courier New', monospace; }
+    .cplx-bar-wrap { margin-top: 6px; background: #0f1117; border-radius: 2px; height: 4px; overflow: hidden; }
+    .cplx-bar { height: 4px; border-radius: 2px; transition: width 0.4s; }
+
+    /* Section heading */
+    .section-title { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Sorting Algorithm Visualizer</h1>
+
+  <div class="algo-btns" id="algoBtns">
+    <button class="algo-btn active" data-algo="bubble">Bubble Sort</button>
+    <button class="algo-btn" data-algo="selection">Selection Sort</button>
+    <button class="algo-btn" data-algo="insertion">Insertion Sort</button>
+    <button class="algo-btn" data-algo="merge">Merge Sort</button>
+    <button class="algo-btn" data-algo="quick">Quick Sort</button>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Default</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#E24B4A"></span>Comparing</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#EF9F27"></span>Active / Pivot</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Sorted</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>Swapping</span>
+  </div>
+
+  <div class="canvas-wrap">
+    <svg id="barsSvg" height="220"></svg>
+  </div>
+
+  <div class="step-info" id="stepInfo">Press Play or use Step buttons to begin</div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btnReset">New Array</button>
+    <button class="ctrl-btn" id="btnPrev" disabled>← Prev</button>
+    <button class="ctrl-btn play" id="btnPlay">▶ Play</button>
+    <button class="ctrl-btn" id="btnNext" disabled>Next →</button>
+    <button class="ctrl-btn" id="btnSkip">Skip to End</button>
+    <div class="slider-group">
+      <span>Speed</span>
+      <input type="range" id="speedSlider" min="1" max="10" value="5" step="1">
+      <span id="speedLabel">5</span>
+    </div>
+    <div class="slider-group">
+      <span>Size</span>
+      <input type="range" id="sizeSlider" min="6" max="30" value="16" step="1">
+      <span id="sizeLabel">16</span>
+    </div>
+  </div>
+
+  <div class="progress-row">
+    <span id="stepCount">Step 0 / 0</span>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+    <span id="compCount">Comparisons: 0</span>
+    <span id="swapCount">Swaps: 0</span>
+  </div>
+
+  <p class="section-title">Time Complexity</p>
+  <div class="complexity-grid" id="complexityGrid"></div>
+</div>
+
+<script>
+const ALGOS = {
+  bubble: {
+    name:"Bubble Sort", best:"O(n)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", score:0.2,
+    run(arr){
+      const steps=[],a=[...arr],n=a.length,sorted=new Set();
+      for(let i=0;i<n-1;i++){
+        let swapped=false;
+        for(let j=0;j<n-i-1;j++){
+          steps.push({arr:[...a],compare:[j,j+1],sorted:[...sorted],swap:false,msg:`Comparing ${a[j]} and ${a[j+1]}`});
+          if(a[j]>a[j+1]){
+            [a[j],a[j+1]]=[a[j+1],a[j]]; swapped=true;
+            steps.push({arr:[...a],compare:[j,j+1],sorted:[...sorted],swap:true,msg:`Swapped ${a[j]} ↔ ${a[j+1]}`});
+          }
+        }
+        sorted.add(n-1-i);
+        if(!swapped)break;
+      }
+      for(let k=0;k<n;k++)sorted.add(k);
+      steps.push({arr:[...a],compare:[],sorted:[...sorted],swap:false,msg:"Array is sorted!"});
+      return steps;
+    }
+  },
+  selection:{
+    name:"Selection Sort", best:"O(n²)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", score:0.2,
+    run(arr){
+      const steps=[],a=[...arr],n=a.length,sorted=new Set();
+      for(let i=0;i<n-1;i++){
+        let minIdx=i;
+        for(let j=i+1;j<n;j++){
+          steps.push({arr:[...a],compare:[minIdx,j],active:[i],sorted:[...sorted],swap:false,msg:`Searching min: ${a[j]} vs current min ${a[minIdx]}`});
+          if(a[j]<a[minIdx])minIdx=j;
+        }
+        if(minIdx!==i){
+          [a[i],a[minIdx]]=[a[minIdx],a[i]];
+          steps.push({arr:[...a],compare:[i,minIdx],sorted:[...sorted],swap:true,msg:`Placed ${a[i]} at position ${i}`});
+        }
+        sorted.add(i);
+      }
+      for(let k=0;k<n;k++)sorted.add(k);
+      steps.push({arr:[...a],compare:[],sorted:[...sorted],swap:false,msg:"Array is sorted!"});
+      return steps;
+    }
+  },
+  insertion:{
+    name:"Insertion Sort", best:"O(n)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", score:0.3,
+    run(arr){
+      const steps=[],a=[...arr],n=a.length,sorted=new Set([0]);
+      for(let i=1;i<n;i++){
+        let j=i;
+        steps.push({arr:[...a],compare:[],active:[i],sorted:[...sorted],swap:false,msg:`Inserting ${a[i]} into sorted portion`});
+        while(j>0&&a[j-1]>a[j]){
+          steps.push({arr:[...a],compare:[j-1,j],sorted:[...sorted],swap:false,msg:`Shifting ${a[j-1]} right`});
+          [a[j-1],a[j]]=[a[j],a[j-1]];
+          steps.push({arr:[...a],compare:[j-1,j],sorted:[...sorted],swap:true,msg:`Moved ${a[j]} to position ${j}`});
+          j--;
+        }
+        sorted.add(i);
+      }
+      for(let k=0;k<a.length;k++)sorted.add(k);
+      steps.push({arr:[...a],compare:[],sorted:[...a.map((_,i)=>i)],swap:false,msg:"Array is sorted!"});
+      return steps;
+    }
+  },
+  merge:{
+    name:"Merge Sort", best:"O(n log n)", avg:"O(n log n)", worst:"O(n log n)", space:"O(n)", score:0.75,
+    run(arr){
+      const steps=[],a=[...arr];
+      function merge(a,l,m,r){
+        const L=a.slice(l,m+1),R=a.slice(m+1,r+1);
+        let i=0,j=0,k=l;
+        while(i<L.length&&j<R.length){
+          steps.push({arr:[...a],compare:[l+i,m+1+j],sorted:[],swap:false,msg:`Merging: comparing ${L[i]} and ${R[j]}`});
+          if(L[i]<=R[j])a[k++]=L[i++]; else a[k++]=R[j++];
+          steps.push({arr:[...a],compare:[],active:[k-1],sorted:[],swap:true,msg:`Placed ${a[k-1]} at index ${k-1}`});
+        }
+        while(i<L.length){a[k++]=L[i++];steps.push({arr:[...a],compare:[],active:[k-1],sorted:[],swap:false,msg:`Placed ${a[k-1]}`});}
+        while(j<R.length){a[k++]=R[j++];steps.push({arr:[...a],compare:[],active:[k-1],sorted:[],swap:false,msg:`Placed ${a[k-1]}`});}
+      }
+      function msort(a,l,r){
+        if(l>=r)return;
+        const m=Math.floor((l+r)/2);
+        msort(a,l,m); msort(a,m+1,r); merge(a,l,m,r);
+      }
+      msort(a,0,a.length-1);
+      steps.push({arr:[...a],compare:[],sorted:a.map((_,i)=>i),swap:false,msg:"Array is sorted!"});
+      return steps;
+    }
+  },
+  quick:{
+    name:"Quick Sort", best:"O(n log n)", avg:"O(n log n)", worst:"O(n²)", space:"O(log n)", score:0.85,
+    run(arr){
+      const steps=[],a=[...arr],sorted=new Set();
+      function partition(a,l,r){
+        const pivot=a[r]; let i=l-1;
+        steps.push({arr:[...a],compare:[],active:[r],sorted:[...sorted],swap:false,msg:`Pivot = ${pivot} at index ${r}`});
+        for(let j=l;j<r;j++){
+          steps.push({arr:[...a],compare:[j,r],active:[r],sorted:[...sorted],swap:false,msg:`Comparing ${a[j]} with pivot ${pivot}`});
+          if(a[j]<=pivot){
+            i++;
+            [a[i],a[j]]=[a[j],a[i]];
+            steps.push({arr:[...a],compare:[i,j],active:[r],sorted:[...sorted],swap:true,msg:`Swapped ${a[i]} ↔ ${a[j]}`});
+          }
+        }
+        [a[i+1],a[r]]=[a[r],a[i+1]];
+        steps.push({arr:[...a],compare:[],active:[i+1],sorted:[...sorted],swap:true,msg:`Placed pivot ${a[i+1]} at index ${i+1}`});
+        sorted.add(i+1); return i+1;
+      }
+      function qsort(a,l,r){
+        if(l>=r){if(l===r)sorted.add(l);return;}
+        const p=partition(a,l,r); qsort(a,l,p-1); qsort(a,p+1,r);
+      }
+      qsort(a,0,a.length-1);
+      steps.push({arr:[...a],compare:[],sorted:a.map((_,i)=>i),swap:false,msg:"Array is sorted!"});
+      return steps;
+    }
+  }
+};
+
+let currentAlgo='bubble', arr=[], steps=[], stepIdx=0, playing=false, playTimer=null;
+
+function genArray(n){ return Array.from({length:n},()=>Math.floor(Math.random()*85)+15); }
+
+function initArray(){
+  const n=parseInt(document.getElementById('sizeSlider').value);
+  arr=genArray(n); steps=[]; stepIdx=0;
+  stopPlay();
+  renderBars(arr,[],[],[],false);
+  document.getElementById('stepInfo').textContent='Press Play or use Step buttons to begin';
+  document.getElementById('btnPrev').disabled=true;
+  document.getElementById('btnNext').disabled=false;
+  document.getElementById('stepCount').textContent='Step 0 / —';
+  document.getElementById('progressBar').style.width='0%';
+  document.getElementById('compCount').textContent='Comparisons: 0';
+  document.getElementById('swapCount').textContent='Swaps: 0';
+}
+
+function buildSteps(){ if(!steps.length) steps=ALGOS[currentAlgo].run([...arr]); }
+
+function renderBars(barArr, compare, sorted, active, isSwap){
+  const svg=document.getElementById('barsSvg');
+  const W=svg.parentElement.clientWidth-24, H=220, n=barArr.length;
+  const gap=Math.max(1,Math.floor(W/n*0.08));
+  const bw=Math.floor((W-gap*(n-1))/n);
+  const maxV=Math.max(...barArr);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+  svg.innerHTML='';
+  const sortedSet=new Set(sorted), activeSet=new Set(active), compareSet=new Set(compare);
+  barArr.forEach((v,i)=>{
+    const bh=Math.max(4,Math.floor((v/maxV)*(H-28)));
+    const x=i*(bw+gap), y=H-bh-18;
+    let fill;
+    if(sortedSet.has(i)) fill='#4ade80';
+    else if(isSwap&&compareSet.has(i)) fill='#a78bfa';
+    else if(compareSet.has(i)) fill='#E24B4A';
+    else if(activeSet.has(i)) fill='#EF9F27';
+    else fill='#378ADD';
+    const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x',x); rect.setAttribute('y',y);
+    rect.setAttribute('width',bw); rect.setAttribute('height',bh);
+    rect.setAttribute('rx',3); rect.setAttribute('fill',fill);
+    svg.appendChild(rect);
+    if(bw>=14){
+      const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x',x+bw/2); txt.setAttribute('y',H-4);
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('font-size',Math.min(11,bw-2));
+      txt.setAttribute('fill','#64748b');
+      txt.textContent=v;
+      svg.appendChild(txt);
+    }
+  });
+}
+
+function applyStep(idx){
+  if(!steps.length)return;
+  const s=steps[idx];
+  renderBars(s.arr,s.compare||[],s.sorted||[],s.active||[],s.swap);
+  document.getElementById('stepInfo').textContent=s.msg||'';
+  const total=steps.length;
+  document.getElementById('stepCount').textContent=`Step ${idx+1} / ${total}`;
+  document.getElementById('progressBar').style.width=`${((idx+1)/total)*100}%`;
+  const comps=steps.slice(0,idx+1).filter(x=>x.compare&&x.compare.length>0&&!x.swap).length;
+  const swaps=steps.slice(0,idx+1).filter(x=>x.swap).length;
+  document.getElementById('compCount').textContent=`Comparisons: ${comps}`;
+  document.getElementById('swapCount').textContent=`Swaps: ${swaps}`;
+  document.getElementById('btnPrev').disabled=idx===0;
+  document.getElementById('btnNext').disabled=idx>=steps.length-1;
+}
+
+function getDelay(){ return Math.round(600/parseInt(document.getElementById('speedSlider').value)); }
+
+function playNext(){
+  if(stepIdx<steps.length-1){
+    stepIdx++; applyStep(stepIdx);
+    if(stepIdx<steps.length-1) playTimer=setTimeout(playNext,getDelay());
+    else stopPlay();
+  } else stopPlay();
+}
+
+function startPlay(){
+  buildSteps();
+  if(stepIdx>=steps.length-1) stepIdx=0;
+  playing=true;
+  document.getElementById('btnPlay').textContent='⏸ Pause';
+  playTimer=setTimeout(playNext,getDelay());
+}
+
+function stopPlay(){
+  playing=false; clearTimeout(playTimer);
+  document.getElementById('btnPlay').textContent='▶ Play';
+}
+
+function renderComplexity(){
+  const algo=ALGOS[currentAlgo];
+  const items=[
+    {label:'Best case',val:algo.best,score:algo.score,color:'#4ade80'},
+    {label:'Average case',val:algo.avg,score:algo.score*0.6,color:'#EF9F27'},
+    {label:'Worst case',val:algo.worst,score:algo.score*0.4,color:'#E24B4A'},
+    {label:'Space',val:algo.space,score:algo.space==='O(1)'?0.95:0.5,color:'#378ADD'},
+  ];
+  document.getElementById('complexityGrid').innerHTML=items.map(item=>`
+    <div class="cplx-card">
+      <div class="cplx-label">${item.label}</div>
+      <div class="cplx-val">${item.val}</div>
+      <div class="cplx-bar-wrap">
+        <div class="cplx-bar" style="width:${Math.round(item.score*100)}%;background:${item.color}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('algoBtns').addEventListener('click',e=>{
+  if(!e.target.dataset.algo)return;
+  document.querySelectorAll('.algo-btn').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  currentAlgo=e.target.dataset.algo;
+  steps=[]; stepIdx=0; stopPlay();
+  renderBars(arr,[],[],[],false);
+  document.getElementById('stepInfo').textContent='Press Play or use Step buttons to begin';
+  document.getElementById('btnPrev').disabled=true;
+  document.getElementById('btnNext').disabled=false;
+  document.getElementById('stepCount').textContent='Step 0 / —';
+  document.getElementById('progressBar').style.width='0%';
+  document.getElementById('compCount').textContent='Comparisons: 0';
+  document.getElementById('swapCount').textContent='Swaps: 0';
+  renderComplexity();
+});
+
+document.getElementById('btnReset').addEventListener('click',()=>{initArray();renderComplexity();});
+document.getElementById('btnPlay').addEventListener('click',()=>{ if(playing)stopPlay(); else startPlay(); });
+document.getElementById('btnPrev').addEventListener('click',()=>{ buildSteps(); stopPlay(); if(stepIdx>0){stepIdx--;applyStep(stepIdx);} });
+document.getElementById('btnNext').addEventListener('click',()=>{ buildSteps(); stopPlay(); if(stepIdx<steps.length-1){stepIdx++;applyStep(stepIdx);} });
+document.getElementById('btnSkip').addEventListener('click',()=>{ buildSteps(); stopPlay(); stepIdx=steps.length-1; applyStep(stepIdx); });
+document.getElementById('speedSlider').addEventListener('input',e=>{ document.getElementById('speedLabel').textContent=e.target.value; });
+document.getElementById('sizeSlider').addEventListener('input',e=>{ document.getElementById('sizeLabel').textContent=e.target.value; initArray(); renderComplexity(); });
+
+window.addEventListener('resize',()=>{ if(steps.length&&stepIdx>0) applyStep(stepIdx); else renderBars(arr,[],[],[],false); });
+
+initArray();
+renderComplexity();
+</script>
+</body>
+</html>
